@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alkhidmat Health AI Assistant</title>
+<link rel="icon" type="image/svg+xml" href="/static/assets/alkhidmat-logo.svg">
+<style>
+  :root{--green:#0b7a3b;--green2:#12805c;--blue:#1a5fa8;--bg:#f4f8f5;--card:#fff;--text:#1c2b22;--muted:#5a7a68;--border:#d7e8dd}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column}
+  header{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;padding:16px 24px;display:flex;align-items:center;gap:14px}
+  header .logo{height:44px;display:flex;align-items:center;background:#fff;border-radius:10px;padding:4px 10px}
+  header .logo img{height:34px;display:block}
+  header h1{font-size:18px;font-weight:600}
+  header small{opacity:.85;font-size:12px}
+  #chat{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:12px;width:100%}
+  .msg{max-width:75%;padding:11px 15px;border-radius:14px;font-size:14.5px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word}
+  .msg.user{background:#e8e8e8;color:#1c2b22;align-self:flex-end;border-bottom-right-radius:4px}
+  .msg.bot{background:#f7f7f7;border:1px solid #e0e0e0;align-self:flex-start;border-bottom-left-radius:4px}
+  .msg .src{margin-top:8px;font-size:11px;color:var(--muted)}
+  .msg .src span{display:inline-block;background:#eef6f0;border:1px solid #cfe4d6;border-radius:10px;padding:1px 8px;margin:2px 3px 2px 0}
+  .card{border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:8px;background:#fbfdfc;font-size:13px;max-width:75%;align-self:flex-start}
+  .card h4{margin:0 0 6px;font-size:13.5px;color:#0b5c33}
+  .card a{color:var(--green2)}
+  .card img{max-width:100%;border-radius:8px;margin-top:6px}
+  .typing{color:var(--muted);font-style:italic;font-size:13px;align-self:flex-start}
+  #bar{border-top:1px solid var(--border);background:#fff;padding:12px 20px}
+  #bar .inner{width:100%;display:flex;gap:10px}
+  #input{flex:1;padding:12px 14px;border:1px solid var(--border);border-radius:24px;font-size:14px;outline:none;font-family:inherit}
+  #input:focus{border-color:var(--green2)}
+  #send{background:var(--green);color:#fff;border:none;border-radius:24px;padding:0 22px;cursor:pointer;font-size:15px}
+  #send:disabled{opacity:.5}
+  footer{text-align:center;font-size:11px;color:var(--muted);padding:8px}
+  .disclaimer{font-size:11.5px;color:var(--muted);text-align:center;padding:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img src="/static/assets/alkhidmat-logo.png" alt="Alkhidmat"></div>
+  <div>
+    <h1>Alkhidmat Health AI Assistant</h1>
+    <small>Answers about Alkhidmat's health programs, camps and centers</small>
+  </div>
+</header>
+<div id="chat"></div>
+<div class="disclaimer">This assistant provides general information only and cannot give medical diagnosis or advice.</div>
+<div id="bar"><div class="inner" style="max-width:none;width:100%">
+  <input id="input" placeholder="Ask about health programs, donations, center locations… (English, اردو, Roman Urdu)" maxlength="2000">
+  <button id="send">Send</button>
+</div></div>
+<footer>Alkhidmat Foundation &middot; For emergencies contact the nearest center or 1122</footer>
+<script>
+const chat=document.getElementById('chat'),input=document.getElementById('input'),sendBtn=document.getElementById('send');
+// Remove chat history saved by older versions; new conversations stay in page memory only.
+const previousSID=localStorage.getItem('akh_sid');
+if(previousSID){
+  fetch('/api/chat/history?session_id='+encodeURIComponent(previousSID),{method:'DELETE'})
+    .then(r=>{
+      if(!r.ok)throw new Error('Failed to clear previous chat history.');
+      if(localStorage.getItem('akh_sid')===previousSID)localStorage.removeItem('akh_sid');
+    })
+    .catch(error=>console.error('Could not clear previous chat history.',error));
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(t){let h=esc(t);h=h.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');return h.replace(/\n/g,'<br>')}
+function scroll(){chat.scrollTop=chat.scrollHeight}
+function bubble(text,who){const d=document.createElement('div');d.className='msg '+who;d.innerHTML=who==='bot'?fmt(text):esc(text);chat.appendChild(d);scroll();return d}
+function card(html){const d=document.createElement('div');d.className='card';d.innerHTML=html;chat.appendChild(d);scroll()}
+function centerCard(c){const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((c.lat||'')+','+(c.lng||''));card('<h4>'+(c.name||'Alkhidmat Center')+'</h4><div>'+(c.address||'')+'</div><div>'+(c.city||'')+(c.distance_km?' · ~'+c.distance_km+' km away':'')+'</div><div>Phone: '+(c.phone||'N/A')+' · Hours: '+(c.hours||'N/A')+'</div><div style="margin-top:6px"><a href="'+maps+'" target="_blank" rel="noopener">Open in Google Maps</a></div>')}
+function addSources(sources){if(!sources||!sources.length)return'';return'<div class="src">Sources: '+sources.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>'}
+async function send(){
+  const text=input.value.trim();if(!text)return;
+  input.value='';bubble(text,'user');sendBtn.disabled=true;
+  const t=document.createElement('div');t.className='typing';t.textContent='Assistant is thinking…';chat.appendChild(t);scroll();
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text})});
+    const data=await r.json();t.remove();sendBtn.disabled=false;
+    (data.centers||[]).forEach(centerCard);
+    if(data.media)Object.keys(data.media).forEach(src=>{
+      const m=data.media[src];
+      (m.images||[]).slice(0,3).forEach(u=>{const d=document.createElement('div');d.className='card';d.innerHTML='<img src="'+esc(u)+'" alt="" loading="lazy" onerror="this.parentNode.remove()">';chat.appendChild(d)});
+      (m.videos||[]).slice(0,2).forEach(u=>{const d=document.createElement('div');d.className='card';const yt=/youtu\.?be/.test(u);d.innerHTML=yt?'<strong>Video</strong><br><a href="'+esc(u)+'" target="_blank">Watch video</a>':'<video controls preload="metadata" src="'+esc(u)+'" style="max-width:100%"></video>';chat.appendChild(d)});
+    });
+    const d=bubble(data.answer||'…','bot');
+    if(data.sources&&data.sources.length){const s=document.createElement('div');s.className='src';s.style.marginTop='8px';s.innerHTML='Sources: '+data.sources.map(x=>'<span>'+esc(x)+'</span>').join('');d.appendChild(s)}
+  }catch(e){t.remove();sendBtn.disabled=false;bubble('Sorry, something went wrong. Please try again.','bot')}
+}
+sendBtn.onclick=send;input.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+bubble('Assalam-o-Alaikum! Welcome to the Alkhidmat Health Assistant. I can help you with our health programs, free medical camps, donations, volunteering, and finding the nearest center. How may I assist you today?','bot');
+</script>
+</body>
+</html>

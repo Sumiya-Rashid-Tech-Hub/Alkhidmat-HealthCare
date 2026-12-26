@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alkhidmat Admin</title>
+<link rel="icon" type="image/svg+xml" href="/static/assets/alkhidmat-logo.svg">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--green:#0b7a3b;--green2:#12805c;--blue:#1a5fa8;--bg:#f2f6f3;--card:#fff;--text:#1c2b22;--muted:#5a7a68;--border:#d7e8dd;--red:#b3261e;--amber:#9a6700}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text)}
+button{cursor:pointer;font-family:inherit}
+input,textarea,select{font-family:inherit}
+a{color:var(--green2)}
+/* login */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0b7a3b,#12805c);padding:16px}
+#login .box{background:#fff;border-radius:14px;padding:32px;width:100%;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+#login .logo-wrap{text-align:center;margin-bottom:14px}
+#login .logo-wrap img{height:44px}
+#login h1{font-size:19px;margin-bottom:4px;color:var(--green);text-align:center}
+#login p{color:var(--muted);font-size:13px;margin-bottom:18px;text-align:center}
+#login input{width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;margin-bottom:14px}
+#login button{width:100%;padding:11px;background:var(--green);color:#fff;border:none;border-radius:8px;font-size:15px}
+#loginErr{color:var(--red);font-size:13px;min-height:18px;margin-top:8px;text-align:center}
+/* header + nav (single bar) */
+header.top{background:#fff;border-bottom:1px solid var(--border);padding:8px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;flex-wrap:wrap;max-width:100%;box-sizing:border-box}
+header.top .logo{height:40px;display:flex;align-items:center;flex-shrink:0}
+header.top .logo img{height:32px}
+header.top .spacer{flex:1;min-width:8px;max-width:200px}
+header.top .btn{padding:7px 12px;white-space:nowrap;flex-shrink:0}
+nav.tabs{display:flex;gap:2px;flex:1;min-width:0;flex-wrap:wrap}
+nav.tabs button.tab{background:none;border:none;padding:10px 11px;font-size:13px;color:var(--text);border-bottom:3px solid transparent;white-space:nowrap;border-radius:8px 8px 0 0;flex-shrink:0}
+nav.tabs button.tab.active{color:var(--green);border-bottom-color:var(--green);font-weight:600;background:#f2f8f4}
+main{max-width:1200px;margin:0 auto;padding:18px 16px 60px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+.stat .num{font-size:26px;font-weight:700;color:var(--green)}
+.stat .lbl{font-size:12.5px;color:var(--muted);margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.tbl-wrap{overflow-x:auto}
+tr:hover td{background:#f7fbf8}
+.pill{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pill.open{background:#fdeaea;color:var(--red)}
+.pill.ok{background:#e4f4ea;color:var(--green)}
+.pill.warn{background:#fdf3d7;color:var(--amber)}
+.pill.info{background:#e8f0fb;color:var(--blue)}
+.pill.src{background:#eef6f0;border:1px solid #cfe4d6;color:#0b5c33}
+.btn{padding:8px 14px;border:none;border-radius:8px;font-size:13px;background:var(--green);color:#fff}
+.btn.sec{background:#fff;color:var(--green);border:1px solid var(--green)}
+.btn.red{background:var(--red);color:#fff}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn:disabled{opacity:.5}
+#notifBar{display:none}
+/* modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:center;justify-content:center;padding:16px}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:720px;max-height:90vh;overflow:auto;padding:22px;animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+.modal h3{margin-bottom:12px;color:var(--green)}
+.modal textarea{width:100%;min-height:240px;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:13px;font-family:Consolas,monospace}
+.toolbar{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.toolbar button{background:#eef6f0;border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-size:12.5px}
+.mrow{display:flex;gap:8px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+input[type=text],input[type=password],input[type=file]{padding:9px;border:1px solid var(--border);border-radius:8px;font-size:13.5px;width:100%}
+pre{background:#f6faf7;border:1px solid var(--border);border-radius:8px;padding:12px;font-size:12.5px;white-space:pre-wrap;max-height:320px;overflow:auto}
+.toast{position:fixed;bottom:20px;right:20px;background:#1c2b22;color:#fff;padding:12px 18px;border-radius:10px;font-size:13.5px;z-index:300;display:none;max-width:90vw}
+.hidden{display:none!important}
+/* agent progress modal */
+#agentModal .modal{max-width:640px}
+.agent-step{display:flex;gap:12px;padding:10px 4px;border-bottom:1px dashed var(--border);align-items:flex-start;opacity:0;animation:fadeIn .4s forwards}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.agent-step .dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex-shrink:0;background:#cfdcd3}
+.agent-step.running .dot{background:var(--green2);animation:pulse 1s infinite}
+.agent-step.success .dot{background:var(--green)}
+.agent-step.warn .dot{background:var(--amber)}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.5}}
+.agent-step .who{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--green2)}
+.agent-step .msg{font-size:13.5px;margin-top:2px}
+.agent-step .ts{font-size:11px;color:var(--muted);margin-top:2px}
+.agent-spinner{display:inline-block;width:14px;height:14px;border:2px solid #cfe4d6;border-top-color:var(--green2);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.linkrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--border);font-size:13px}
+.linkrow .u{word-break:break-all;color:var(--blue)}
+/* responsive */
+@media(max-width:768px){
+  main{padding:12px 10px 60px}
+  .grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+  .stat .num{font-size:22px}
+  th,td{padding:7px 8px;font-size:12.5px}
+  header.top{padding:6px 10px;gap:6px;flex-wrap:wrap}
+  header.top .logo img{height:26px}
+  header.top .btn{padding:6px 9px;font-size:12px}
+  nav.tabs{order:3;flex-basis:100%}
+  nav.tabs button.tab{padding:8px 9px;font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="box">
+    <div class="logo-wrap"><img src="/static/assets/alkhidmat-logo.png" alt="Alkhidmat"></div>
+    <h1>Admin Panel</h1>
+    <p>Restricted area. Authorized personnel only.</p>
+    <input type="password" id="pw" placeholder="Password" autocomplete="current-password">
+    <button id="loginBtn">Sign in</button>
+    <div id="loginErr"></div>
+  </div>
+</div>
+
+<div id="app">
+<header class="top">
+  <div class="logo"><img src="/static/assets/alkhidmat-logo.png" alt="Alkhidmat"></div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="dashboard">Dashboard</button>
+    <button class="tab" data-tab="history">History</button>
+    <button class="tab" data-tab="unresolved">Unresolved</button>
+    <button class="tab" data-tab="injections">Injection Log</button>
+    <button class="tab" data-tab="kb">Knowledge Base</button>
+    <button class="tab" data-tab="audit">Audit Log</button>
+    <button class="tab" data-tab="ask">Ask AI</button>
+    <button class="tab" data-tab="security">Security</button>
+  </nav>
+  <div class="spacer"></div>
+  <button class="btn sec sm" id="securityBtn">🛡 Security</button>
+  <button class="btn sec sm" id="backupBtn">⬇ Backup</button>
+  <button class="btn sec sm" id="logoutBtn">Logout</button>
+</header>
+
+<div id="notifBar"><div class="n" id="notifContent"></div></div>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="tab-dashboard">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+      <h3 style="margin:0">Analytics</h3>
+      <select id="chartRange" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+        <option value="7">Last 7 days</option>
+        <option value="14" selected>Last 14 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="90">Last 90 days</option>
+      </select>
+    </div>
+    <div class="grid" id="stats"></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:16px;max-width:100%">
+      <div class="card" style="max-width:100%;overflow:hidden;min-height:280px"><h3 style="margin-bottom:10px">Queries — Time Range</h3><div style="position:relative;height:220px;width:100%"><canvas id="chQueries"></canvas></div></div>
+      <div class="card" style="max-width:100%;overflow:hidden;min-height:280px"><h3 style="margin-bottom:10px">Answer Mix</h3><div style="position:relative;height:220px;width:100%"><canvas id="chMix"></canvas></div></div>
+      <div class="card" style="max-width:100%;overflow:hidden;min-height:280px"><h3 style="margin-bottom:10px">Avg Latency (ms)</h3><div style="position:relative;height:220px;width:100%"><canvas id="chLatency"></canvas></div></div>
+      <div class="card" style="max-width:100%;overflow:hidden;min-height:280px"><h3 style="margin-bottom:10px">Unresolved Queries</h3><div style="position:relative;height:220px;width:100%"><canvas id="chUnres"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="margin-bottom:10px">RAG Evaluation Metrics</h3>
+      <div id="ragMetrics"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:10px">Top 10 Recent Questions</h3>
+      <div class="tbl-wrap"><table><thead><tr>
+        <th>Question</th><th>Source</th><th>Latency</th><th>Time</th>
+      </tr></thead><tbody id="topTable"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="tab-history" class="hidden">
+    <div class="card">
+      <h3 style="margin-bottom:10px">Query History</h3>
+      <div class="tbl-wrap"><table><thead><tr>
+        <th>Time</th><th>Question</th><th>Answer</th><th>Status</th><th>Evidence / Source</th><th>FAQ</th><th>Injection</th><th>Latency</th>
+      </tr></thead><tbody id="histBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- UNRESOLVED -->
+  <section id="tab-unresolved" class="hidden">
+    <div class="card">
+      <h3 style="margin-bottom:10px">Unresolved Queries</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Question</th><th>Time</th><th>Actions</th></tr></thead>
+      <tbody id="unresBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:10px">Resolved Queries</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Question</th><th>Asked</th><th>Resolved</th><th>KB File</th></tr></thead>
+      <tbody id="resBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- INJECTIONS -->
+  <section id="tab-injections" class="hidden">
+    <div class="card">
+      <h3 style="margin-bottom:10px">Prompt Injection Attempts</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Time</th><th>Query</th><th>Refusal</th><th>IP</th></tr></thead>
+      <tbody id="injBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- KB -->
+  <section id="tab-kb" class="hidden">
+    <div class="card">
+      <h3 style="margin-bottom:6px">⚡ Web Data Gathering</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Default seed links are always included. Add your own links — the agent scrapes them, diffs against the KB, and asks for approval only when it finds real changes.</p>
+      <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+        <button class="btn sec" id="addLinkBtn">+ Add Link</button>
+        <button class="btn" id="gatherBtn">⚡ Gather Data</button>
+      </div>
+      <div id="linksList" style="margin-bottom:10px"></div>
+      <div id="agentJobs"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:6px">Knowledge Base Files</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Markdown files indexed for RAG. Edit content or upload new files.</p>
+      <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+        <button class="btn" id="rebuildBtn">Rebuild Vector Index</button>
+        <label class="btn sec" style="display:inline-block">Upload New File<input type="file" id="kbUpload" accept=".md" class="hidden"></label>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>File</th><th>Size</th><th>Updated</th><th></th></tr></thead>
+      <tbody id="kbBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- AUDIT -->
+  <section id="tab-audit" class="hidden">
+    <div class="card">
+      <h3 style="margin-bottom:10px">Audit History (read-only)</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Log #</th><th>Time</th><th>Actor</th><th>Action</th><th>Summary</th><th></th></tr></thead>
+      <tbody id="auditBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ASK AI -->
+  <section id="tab-ask" class="hidden">
+    <div class="card">
+      <h3 style="margin-bottom:10px">Ask AI</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Ask in plain language: "Why did log #12 fail?", "What was updated today?", attach a file to add to the KB, or give URLs to gather data.</p>
+      <div id="askChatArea" style="max-height:380px;overflow-y:auto;background:#f9f9f9;border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;font-size:14px;white-space:pre-wrap;word-wrap:break-word"></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <input type="text" id="askInput" placeholder="Ask something…" style="flex:1;min-width:200px">
+        <label class="btn sec" style="display:inline-block;white-space:nowrap">Attach .md<input type="file" id="askFile" accept=".md" class="hidden"></label>
+        <button class="btn" id="askBtn">Ask</button>
+      </div>
+      <div id="askFileName" style="font-size:12.5px;color:var(--muted);margin-bottom:8px"></div>
+    </div>
+  </section>
+
+  <!-- SECURITY -->
+  <section id="tab-security" class="hidden">
+    <div class="card">
+      <h3 style="margin-bottom:10px">Change Password</h3>
+      <label>New password</label>
+      <input type="password" id="newPw" placeholder="Enter new password" style="margin-bottom:10px">
+      <label>Confirm new password</label>
+      <input type="password" id="confirmPw" placeholder="Repeat new password" style="margin-bottom:10px">
+      <div class="mrow">
+        <button class="btn sec" id="pwCancel">Cancel</button>
+        <button class="btn" id="pwSave">Change Password</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:10px">IP Lockouts</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:10px">IPs locked after too many failed logins. While locked, /admin silently redirects to the public chat.</p>
+      <div class="tbl-wrap"><table><thead><tr><th>IP</th><th>Failed attempts</th><th>Last attempt</th><th></th></tr></thead>
+      <tbody id="lockTable"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:10px">Trusted IPs</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>IP</th><th>Added</th><th>Note</th></tr></thead>
+      <tbody id="trustedTable"></tbody></table></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<!-- KB editor modal -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <h3 id="editTitle">Edit KB File</h3>
+    <div class="toolbar">
+      <button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button>
+      <button data-cmd="h2">H2</button><button data-cmd="h3">H3</button>
+      <button data-cmd="ul">• List</button><button data-cmd="quote">❝</button>
+      <button data-cmd="preview">Preview</button>
+    </div>
+    <textarea id="editArea"></textarea>
+    <div id="editPreview" class="hidden" style="border:1px solid var(--border);border-radius:8px;padding:12px;min-height:240px;font-size:13.5px"></div>
+    <div class="mrow">
+      <button class="btn sec" id="editCancel">Cancel</button>
+      <button class="btn" id="editSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- unresolved answer modal -->
+<div class="modal-bg" id="ansModal">
+  <div class="modal" style="max-width:560px">
+    <h3>Add Answer</h3>
+    <div id="ansQuestion" style="font-size:13.5px;margin-bottom:10px;color:var(--muted)"></div>
+    <label>Target KB file (.md)</label>
+    <input type="text" id="ansFile" placeholder="e.g. health-programs.md" style="margin-bottom:10px">
+    <label>Answer (Markdown supported)</label>
+    <textarea id="ansText" style="min-height:140px"></textarea>
+    <div class="mrow">
+      <button class="btn sec" id="ansCancel">Cancel</button>
+      <button class="btn" id="ansSave">Save &amp; Resolve</button>
+    </div>
+  </div>
+</div>
+
+<!-- add link modal -->
+<div class="modal-bg" id="linkModal">
+  <div class="modal" style="max-width:480px">
+    <h3>Add Gather Link</h3>
+    <label>URL to scrape into the knowledge base</label>
+    <input type="text" id="linkInput" placeholder="https://example.com/page">
+    <div class="mrow">
+      <button class="btn sec" id="linkCancel">Cancel</button>
+      <button class="btn" id="linkSave">Add Link</button>
+    </div>
+  </div>
+</div>
+
+<!-- update link modal -->
+<div class="modal-bg" id="updLinkModal">
+  <div class="modal" style="max-width:480px">
+    <h3>Update Gather Link</h3>
+    <label>Current link</label>
+    <input type="text" id="updOld" readonly style="background:#f2f8f4;margin-bottom:10px">
+    <label>New link</label>
+    <input type="text" id="updNew" placeholder="https://example.com/new-page">
+    <div class="mrow">
+      <button class="btn sec" id="updCancel">Cancel</button>
+      <button class="btn" id="updSave">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- delete link modal (type DELETE to confirm) -->
+<div class="modal-bg" id="delLinkModal">
+  <div class="modal" style="max-width:480px">
+    <h3>Delete Gather Link</h3>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:10px">You are about to delete:</div>
+    <div id="delUrl" style="word-break:break-all;background:#fdf3d7;border:1px solid #e8d9a8;border-radius:8px;padding:10px;font-size:13px;margin-bottom:12px"></div>
+    <label>Type <b>DELETE</b> (uppercase) to confirm</label>
+    <input type="text" id="delConfirm" placeholder="DELETE" autocomplete="off">
+    <div class="mrow">
+      <button class="btn sec" id="delCancel">Cancel</button>
+      <button class="btn red" id="delSave" disabled>Delete Link</button>
+    </div>
+  </div>
+</div>
+
+<!-- agent progress modal -->
+<div class="modal-bg" id="agentModal">
+  <div class="modal">
+    <h3>⚡ Agent Data Gathering</h3>
+    <div id="agentStatus" style="font-size:13px;color:var(--muted);margin-bottom:10px"></div>
+    <div id="agentSteps" style="max-height:380px;overflow-y:auto"></div>
+    <div class="mrow">
+      <button class="btn sec" id="agentClose">Close</button>
+      <button class="btn hidden" id="agentApprove">Approve &amp; Save</button>
+      <button class="btn red hidden" id="agentDisapprove">Disapprove</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let TOKEN=localStorage.getItem('akh_admin_token')||'';
+let currentFile='',ansId=null,currentJobId=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api=async(path,opt={})=>{
+  opt.headers=Object.assign({'Content-Type':'application/json'},TOKEN?{Authorization:'Bearer '+TOKEN}:{});
+  const r=await fetch('/api/admin'+path,opt);
+  if(r.status===401){logout();throw new Error('unauthorized')}
+  if(r.status===423){location.href='/';throw new Error('locked')}
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.detail||r.statusText)}
+  return r.json();
+};
+function toast(msg){const t=$('#toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',3200)}
+function logout(){localStorage.removeItem('akh_admin_token');TOKEN='';$('#app').style.display='none';$('#login').style.display='flex'}
+
+/* ---------- login ---------- */
+$('#loginBtn').onclick=async()=>{
+  $('#loginErr').textContent='';
+  try{
+    const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#pw').value})});
+    if(r.status===423){location.href='/';return}
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.detail||'Login failed');
+    TOKEN=d.token;localStorage.setItem('akh_admin_token',TOKEN);
+    $('#login').style.display='none';$('#app').style.display='block';loadAll();
+  }catch(e){$('#loginErr').textContent=e.message}
+};
+$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('loginBtn').click()});
+document.getElementById('logoutBtn').onclick=async()=>{try{await api('/logout',{method:'POST'})}catch(e){}logout()};
+document.getElementById('securityBtn').onclick=()=>{document.querySelectorAll('nav .tab').forEach(x=>x.classList.remove('active'));document.querySelector('[data-tab=security]').classList.add('active');document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById('tab-security').classList.remove('hidden');loadSecurity()};
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav .tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav .tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+  $('#tab-'+b.dataset.tab).classList.remove('hidden');
+  const t=b.dataset.tab;
+  if(t==='dashboard')loadDashboard();
+  if(t==='history')loadHistory();
+  if(t==='kb')loadKB();
+  if(t==='audit')loadAudit();
+  if(t==='unresolved')loadUnresolved();
+  if(t==='injections')loadInjections();
+  if(t==='security')loadSecurity();
+});
+
+/* ---------- dashboard ---------- */
+async function loadDashboard(){
+  try{
+    const o=await api('/overview');
+    $('#stats').innerHTML=[
+      ['Total Queries',o.total_queries],['Answered',o.answered],
+      ['Unanswered (open)',o.unanswered_open],['FAQ Hit Rate',(o.faq_hit_rate*100).toFixed(1)+'%'],
+      ['Injection Attempts',o.injection_attempts],['Avg Latency',o.avg_latency_ms+' ms'],
+    ].map(([l,n])=>`<div class="stat"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join('');
+    const rm=o.rag_metrics||{};
+    $('#ragMetrics').innerHTML=rm.sample_size?`<table><tr><th>Faithfulness</th><th>Answer Relevance</th><th>Groundedness</th><th>Samples</th></tr><tr><td>${rm.faithfulness}</td><td>${rm.answer_relevance}</td><td>${rm.groundedness}</td><td>${rm.sample_size}</td></tr></table>`:'<span style="color:var(--muted)">No scored samples yet — scores accumulate as queries are answered.</span>';
+    const q=await api('/queries?limit=10');
+    $('#topTable').innerHTML=q.queries.length?q.queries.map(x=>`<tr><td>${esc(x.question)}</td><td>${srcBadges(x.sources,x.faq_hit)}</td><td>${Math.round(x.latency_ms)}ms</td><td>${(x.ts||'').slice(5,16).replace('T',' ')}</td></tr>`).join(''):'<tr><td colspan="4" style="color:var(--muted)">No queries yet.</td></tr>';
+    renderCharts();
+  }catch(e){toast(e.message)}
+}
+
+/* ---------- dashboard charts ---------- */
+let CHARTS={};
+function mkChart(id,cfg){if(CHARTS[id])CHARTS[id].destroy();const el=document.getElementById(id);if(el&&window.Chart)CHARTS[id]=new Chart(el,{...cfg,maintainAspectRatio:false,responsive:true})}
+async function renderCharts(){
+  if(!window.Chart){console.error('Chart.js not loaded');return}
+  try{
+    const days=$('#chartRange').value||14;
+    console.log('Fetching timeseries for',days,'days');
+    const d=await api('/analytics/timeseries?days='+days);
+    console.log('Timeseries response:',d);
+    const daysData=d.days||[];
+    if(!daysData.length){console.warn('No timeseries data');return}
+    const labels=daysData.map(x=>x.date.slice(5));
+    const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:12,font:{size:11}}}}};
+    mkChart('chQueries',{type:'line',data:{labels,datasets:[
+      {label:'FAQ cache',data:daysData.map(x=>x.faq),borderColor:'#12805c',backgroundColor:'#12805c22',fill:true,tension:.35},
+      {label:'LLM answers',data:daysData.map(x=>x.llm),borderColor:'#1a5fa8',backgroundColor:'#1a5fa822',fill:true,tension:.35},
+      {label:'Blocked injections',data:daysData.map(x=>x.injections),borderColor:'#b3261e',backgroundColor:'#b3261e22',fill:true,tension:.35},
+    ]},options:{...base,scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+    const tot=daysData.reduce((a,b)=>({faq:a.faq+b.faq,llm:a.llm+b.llm,inj:a.inj+b.injections,un:a.un+b.unresolved}),{faq:0,llm:0,inj:0,un:0});
+    mkChart('chMix',{type:'doughnut',data:{labels:['FAQ cache hits','LLM generated','Injection blocked','Unresolved'],
+      datasets:[{data:[tot.faq,tot.llm,tot.inj,tot.un],backgroundColor:['#12805c','#1a5fa8','#b3261e','#9a6700'],borderWidth:2,borderColor:'#fff'}]},
+      options:{...base,cutout:'62%',plugins:{...base.plugins,legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}}}});
+    mkChart('chLatency',{type:'bar',data:{labels,datasets:[{label:'Avg latency ms',data:daysData.map(x=>x.avg_latency),backgroundColor:'#0b7a3b',borderRadius:4}]},
+      options:{...base,scales:{y:{beginAtZero:true}}}});
+    mkChart('chUnres',{type:'bar',data:{labels,datasets:[{label:'Unresolved',data:daysData.map(x=>x.unresolved),backgroundColor:'#9a6700',borderRadius:4}]},
+      options:{...base,scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+  }catch(e){console.error('Chart render error:',e)}
+}
+document.getElementById('chartRange').onchange=renderCharts;
+
+function srcBadges(sources,faq){
+  if(faq)return'<span class="pill src">FAQ.csv</span>';
+  if(!sources||!sources.length)return'<span style="color:var(--muted)">—</span>';
+  return sources.slice(0,3).map(s=>`<span class="pill src" title="${esc(s)}">${esc(s.length>28?s.slice(0,25)+'…':s)}</span>`).join(' ') + (sources.length>3?`<span class="pill src">+${sources.length-3}</span>`:'');
+}
+
+/* ---------- history ---------- */
+async function loadHistory(){
+  const d=await api('/queries?limit=100');
+  $('#histBody').innerHTML=d.queries.length?d.queries.map(x=>`<tr>
+    <td style="white-space:nowrap">${(x.ts||'').slice(5,19).replace('T',' ')}</td>
+    <td>${esc(x.question)}</td>
+    <td style="max-width:320px">${esc(x.answer)}</td>
+    <td>${x.resolved?'<span class="pill ok">answered</span>':'<span class="pill warn">unresolved</span>'}</td>
+    <td>${srcBadges(x.sources,x.faq_hit)}</td>
+    <td>${x.faq_hit?'✓':'—'}</td>
+    <td>${x.injection?'<span class="pill open">blocked</span>':'—'}</td>
+    <td>${Math.round(x.latency_ms)}ms</td></tr>`).join('')
+    :'<tr><td colspan="8" style="color:var(--muted)">No queries logged yet.</td></tr>';
+}
+
+/* ---------- unresolved ---------- */
+async function loadUnresolved(){
+  const d=await api('/unresolved');
+  $('#unresBody').innerHTML=d.unresolved.length?d.unresolved.map(u=>`<tr><td>${esc(u.question)}</td><td>${(u.ts||'').slice(0,16).replace('T',' ')}</td>
+    <td><button class="btn sm" onclick="openAnswer(${u.id},'${esc(u.question).replace(/'/g,"\\'")}')">Add Answer</button>
+    <button class="btn sm sec" onclick="resolveQ(${u.id})">Mark Resolved</button></td></tr>`).join('')
+    :'<tr><td colspan="3" style="color:var(--muted)">No open unresolved queries.</td></tr>';
+  try{
+    const r=await api('/unresolved/resolved');
+    $('#resBody').innerHTML=r.resolved.length?r.resolved.map(u=>`<tr>
+      <td>${esc(u.question)}</td>
+      <td>${(u.ts||'').slice(0,16).replace('T',' ')}</td>
+      <td><span class="pill ok">resolved</span> ${(u.resolved_at||'').slice(0,16).replace('T',' ')}</td>
+      <td>${u.kb_file?`<span class="pill src">${esc(u.kb_file)}</span>`:'—'}</td></tr>`).join('')
+      :'<tr><td colspan="4" style="color:var(--muted)">No resolved queries yet.</td></tr>';
+  }catch(e){}
+}
+window.resolveQ=async id=>{await api(`/unresolved/${id}/resolve`,{method:'POST'});loadUnresolved();loadDashboard()};
+window.openAnswer=(id,q)=>{ansId=id;$('#ansQuestion').textContent='Q: '+q;$('#ansModal').classList.add('open')};
+$('#ansCancel').onclick=()=>$('#ansModal').classList.remove('open');
+$('#ansSave').onclick=async()=>{
+  await api(`/unresolved/${ansId}/answer`,{method:'POST',body:JSON.stringify({kb_file:$('#ansFile').value.trim(),answer:$('#ansText').value})});
+  $('#ansModal').classList.remove('open');toast('Answer saved to KB');loadUnresolved();loadDashboard();
+};
+
+/* ---------- injections ---------- */
+async function loadInjections(){
+  const d=await api('/injections');
+  $('#injBody').innerHTML=d.injections.length?d.injections.map(i=>`<tr><td>${(i.ts||'').slice(0,19).replace('T',' ')}</td><td>${esc(i.query)}</td><td style="max-width:280px">${esc((i.refusal||'').slice(0,120))}…</td><td>${i.ip||''}</td></tr>`).join('')
+    :'<tr><td colspan="4" style="color:var(--muted)">No injection attempts logged.</td></tr>';
+}
+
+/* ---------- KB ---------- */
+async function loadKB(){
+  const d=await api('/kb/files');
+  $('#kbBody').innerHTML=d.files.map(f=>`<tr><td>${f.name}</td><td>${(f.size/1024).toFixed(1)} KB</td><td>${f.updated.slice(0,19).replace('T',' ')}</td>
+    <td><button class="btn sm sec" onclick="editFile('${f.name}')">✎ Edit</button> <button class="btn sm red" onclick="deleteFile('${f.name}')">🗑 Delete</button></td></tr>`).join('');
+  loadLinks();loadJobs();
+}
+window.deleteFile=async name=>{
+  if(!confirm(`Delete ${name}? This cannot be undone.`))return;
+  try{await api('/kb/files/'+name,{method:'DELETE'});toast('File deleted');loadKB();loadAudit()}
+  catch(e){toast(e.message)}
+};
+window.editFile=async name=>{
+  currentFile=name;
+  const d=await api('/kb/files/'+name+'/content');
+  $('#editTitle').textContent='Edit: '+name;
+  $('#editArea').value=d.content;$('#editPreview').classList.add('hidden');$('#editArea').classList.remove('hidden');
+  $('#editModal').classList.add('open');
+};
+document.querySelectorAll('#editModal .toolbar button').forEach(b=>b.onclick=()=>{
+  const a=$('#editArea'),cmd=b.dataset.cmd,s=a.selectionStart,e=a.selectionEnd,sel=a.value.slice(s,e);
+  if(cmd==='preview'){$('#editPreview').innerHTML=md(sel||a.value);$('#editPreview').classList.toggle('hidden');$('#editArea').classList.toggle('hidden');return}
+  let rep=sel;
+  if(cmd==='bold')rep='**'+sel+'**';if(cmd==='italic')rep='*'+sel+'*';
+  if(cmd==='h2')rep='\n## '+sel+'\n';if(cmd==='h3')rep='\n### '+sel+'\n';
+  if(cmd==='ul')rep='\n- '+sel.split('\n').join('\n- ');
+  if(cmd==='quote')rep='\n> '+sel;
+  a.value=a.value.slice(0,s)+rep+a.value.slice(e);a.focus();
+});
+function md(t){return esc(t).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/^### (.*)$/gm,'<h4>$1</h4>').replace(/^## (.*)$/gm,'<h3>$1</h3>').replace(/^- (.*)$/gm,'• $1').replace(/\n/g,'<br>')}
+$('#editCancel').onclick=()=>$('#editModal').classList.remove('open');
+$('#editSave').onclick=async()=>{
+  await api('/kb/files/'+currentFile,{method:'PUT',body:JSON.stringify({content:$('#editArea').value})});
+  $('#editModal').classList.remove('open');toast('File saved & index updated');
+};
+$('#kbUpload').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const fd=new FormData();fd.append('file',f);
+  const r=await fetch('/api/admin/kb/upload',{method:'POST',headers:{Authorization:'Bearer '+TOKEN},body:fd});
+  if(r.ok){toast('Uploaded '+f.name);loadKB()}else toast('Upload failed');
+  e.target.value='';
+};
+$('#rebuildBtn').onclick=async()=>{const d=await api('/kb/rebuild',{method:'POST'});toast('Index rebuilt: '+d.chunks+' chunks')};
+
+/* ---------- gather links ---------- */
+async function loadLinks(){
+  try{
+    const d=await api('/gather-links');
+    let html='<div style="font-size:12px;color:var(--muted);margin-bottom:4px">Default links (always gathered):</div>';
+    html+=d.defaults.map(u=>`<div class="linkrow"><span class="u">${esc(u)}</span><span class="pill info">seed</span></div>`).join('');
+    if(d.custom&&d.custom.length){
+      html+='<div style="font-size:12px;color:var(--muted);margin:10px 0 4px">Your added links:</div>';
+      html+=d.custom.map(u=>`<div class="linkrow"><span class="u">${esc(u)}</span>
+        <span style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+        <span class="pill ok">custom</span>
+        <button class="btn sm sec" onclick='openUpdLink(${JSON.stringify(u)})'>✎ Update</button>
+        <button class="btn sm red" onclick='openDelLink(${JSON.stringify(u)})'>🗑 Delete</button></span></div>`).join('');
+    }
+    $('#linksList').innerHTML=html;
+  }catch(e){}
+}
+$('#addLinkBtn').onclick=()=>{$('#linkInput').value='';$('#linkModal').classList.add('open')};
+$('#linkCancel').onclick=()=>$('#linkModal').classList.remove('open');
+$('#linkSave').onclick=async()=>{
+  const u=$('#linkInput').value.trim();
+  if(!u.startsWith('http')){toast('Enter a valid URL');return}
+  await api('/gather-links',{method:'POST',body:JSON.stringify({url:u})});
+  $('#linkModal').classList.remove('open');toast('Link added');loadLinks();
+};
+/* update link */
+window.openUpdLink=u=>{$('#updOld').value=u;$('#updNew').value=u;$('#updLinkModal').classList.add('open');$('#updNew').focus();$('#updNew').select()};
+$('#updCancel').onclick=()=>$('#updLinkModal').classList.remove('open');
+$('#updSave').onclick=async()=>{
+  const nu=$('#updNew').value.trim();
+  if(!nu.startsWith('http')){toast('Enter a valid URL');return}
+  try{await api('/gather-links',{method:'PUT',body:JSON.stringify({old_url:$('#updOld').value,new_url:nu})});
+    $('#updLinkModal').classList.remove('open');toast('Link updated');loadLinks();}
+  catch(e){toast(e.message)}
+};
+/* delete link — must type DELETE */
+window.openDelLink=u=>{$('#delUrl').textContent=u;$('#delConfirm').value='';$('#delSave').disabled=true;$('#delLinkModal').classList.add('open')};
+$('#delConfirm').addEventListener('input',e=>{$('#delSave').disabled=e.target.value!=='DELETE'});
+$('#delCancel').onclick=()=>$('#delLinkModal').classList.remove('open');
+$('#delSave').onclick=async()=>{
+  if($('#delConfirm').value!=='DELETE')return;
+  try{await api('/gather-links',{method:'DELETE',body:JSON.stringify({url:$('#delUrl').textContent})});
+    $('#delLinkModal').classList.remove('open');toast('Link deleted');loadLinks();}
+  catch(e){toast(e.message)}
+};
+
+/* ---------- gather + agent progress ---------- */
+let agentPoll=null;
+$('#gatherBtn').onclick=async()=>{
+  try{
+    const d=await api('/agent/gather',{method:'POST',body:JSON.stringify({urls:null})});
+    currentJobId=d.job_id;
+    openAgentModal();startAgentPolling();
+    toast('Gathering started…');
+  }catch(e){toast(e.message)}
+};
+function openAgentModal(){
+  $('#agentModal').classList.add('open');
+  $('#agentSteps').innerHTML='';
+  $('#agentStatus').innerHTML='<span class="agent-spinner"></span>Agent pipeline running…';
+  $('#agentApprove').classList.add('hidden');$('#agentDisapprove').classList.add('hidden');
+}
+function startAgentPolling(){
+  clearInterval(agentPoll);
+  agentPoll=setInterval(pollAgent,1200);
+  pollAgent();
+}
+async function pollAgent(){
+  if(!currentJobId)return;
+  try{
+    const d=await api('/agent/jobs/'+currentJobId);
+    renderAgentSteps(d);
+    if(['pending_approval','paused','completed','error'].includes(d.status)){
+      // keep polling a bit longer to ensure all events captured
+      if(agentPoll && !d._finalPolled){
+        setTimeout(()=>{clearInterval(agentPoll);agentPoll=null;pollAgent();},2000);
+        d._finalPolled=true;
+        return d;
+      }
+      clearInterval(agentPoll);
+      agentPoll=null;
+      if(d.status==='pending_approval'){
+        const hasStaging=d.staging&&d.staging.length;
+        if(hasStaging){
+          $('#agentStatus').innerHTML='⏸ Awaiting your approval — review staged updates below';
+          $('#agentApprove').classList.remove('hidden');$('#agentDisapprove').classList.remove('hidden');
+          renderStaging(d.staging);
+        }else{
+          $('#agentStatus').innerHTML='ℹ️ Gather complete — no new changes found in the sources.';
+        }
+      }else if(d.status==='completed'){
+        $('#agentStatus').innerHTML='✅ '+esc(d.staging?'Done':'Completed');
+        // chain-of-thought to Ask AI chat
+        if(askHistory.some(m=>m.jobId===currentJobId)){
+          const co=d.events.map(e=>`  • ${e.agent}: ${e.message}`).join('\n');
+          const last=askHistory[askHistory.length-1];
+          if(last.role==='assistant'){last.content+=`\n\n--- Chain of thought ---\n${co}`;renderAskChat()}
+        }
+      }else if(d.status==='paused'){
+        $('#agentStatus').innerHTML='⏸ Paused: '+esc(d.stop_reason||'disapproved');
+      }else if(d.status==='error'){
+        $('#agentStatus').innerHTML='❌ Error: '+esc(d.stop_reason||'unknown');
+      }
+    }
+    return d;
+  }catch(e){return null}
+}
+function renderAgentSteps(d){
+  const statusLabel={running:'Running',pending_approval:'Awaiting approval',paused:'Paused',completed:'Completed',error:'Error'}[d.status]||d.status;
+  $('#agentStatus').innerHTML=`Status: <b>${statusLabel}</b> · ${d.urls.length} URL(s)`;
+  $('#agentSteps').innerHTML=(d.events||[]).map(e=>`<div class="agent-step ${e.kind}">
+    <div class="dot"></div>
+    <div><div class="who">${esc(e.agent)}</div><div class="msg">${esc(e.message)}</div>
+    <div class="ts">${(e.ts||'').slice(11,19)}</div></div></div>`).join('');
+  const el=$('#agentSteps');el.scrollTop=el.scrollHeight;
+}
+function renderStaging(staging){
+  if(!staging||!staging.length)return;
+  const html='<div style="margin-top:10px"><b>Proposed KB updates:</b><pre>'+esc(JSON.stringify(staging,null,1).slice(0,2000))+'</pre></div>';
+  $('#agentSteps').insertAdjacentHTML('beforeend',html);
+}
+$('#agentApprove').onclick=async()=>{
+  await api(`/agent/jobs/${currentJobId}/decision`,{method:'POST',body:JSON.stringify({approved:true})});
+  toast('Approved — saving to KB');$('#agentApprove').classList.add('hidden');$('#agentDisapprove').classList.add('hidden');
+  setTimeout(()=>{clearInterval(agentPoll);pollAgent();loadJobs()},800);
+};
+$('#agentDisapprove').onclick=async()=>{
+  const reason=prompt('Reason for disapproving (optional):')||'disapproved by admin';
+  await api(`/agent/jobs/${currentJobId}/decision`,{method:'POST',body:JSON.stringify({approved:false,reason})});
+  toast('Paused — staging kept for later');$('#agentModal').classList.remove('open');loadJobs();loadAudit();
+};
+$('#agentClose').onclick=()=>{$('#agentModal').classList.remove('open');clearInterval(agentPoll)};
+
+async function loadJobs(){
+  try{
+    const d=await api('/agent/jobs');
+    $('#agentJobs').innerHTML=d.jobs.length?d.jobs.map(j=>`<div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;font-size:13px">
+      <b>${j.id.slice(0,8)}</b> · <span class="pill ${j.status==='completed'?'ok':j.status==='paused'?'warn':j.status==='pending_approval'?'info':'open'}">${j.status}</span>
+      <div style="color:var(--muted);margin:4px 0">${j.urls.length} URL(s): ${esc(j.urls.slice(0,3).join(', '))}${j.urls.length>3?'…':''}</div>
+      ${j.stop_reason?'<div style="color:var(--red)">'+esc(j.stop_reason)+'</div>':''}
+      <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sm sec" onclick="openJobModal('${j.id}')">View Progress</button>
+        ${j.status==='pending_approval'?`<button class="btn sm" onclick="decide('${j.id}',true)">Approve</button><button class="btn sm red" onclick="decide('${j.id}',false)">Disapprove</button>`:''}
+      </div></div>`).join(''):'<span style="color:var(--muted)">No agent jobs yet — click "Gather Data" above.</span>';
+  }catch(e){}
+}
+window.openJobModal=async id=>{
+  currentJobId=id;openAgentModal();clearInterval(agentPoll);
+  const d=await pollAgent();
+  if(d&&d.status==='pending_approval'&&d.staging&&d.staging.length){
+    $('#agentApprove').classList.remove('hidden');$('#agentDisapprove').classList.remove('hidden');
+  }
+};
+window.decide=async(id,ok)=>{
+  const reason=ok?'':'disapproved by admin';
+  try{await api(`/agent/jobs/${id}/decision`,{method:'POST',body:JSON.stringify({approved:ok,reason})});toast(ok?'Approved & saved':'Paused — staging kept');loadJobs();loadAudit()}
+  catch(e){toast(e.message)}
+};
+
+/* ---------- audit ---------- */
+const ACTION_LABELS={
+  login:'🔑 Admin signed in',logout:'Admin signed out',
+  kb_update:'📝 Knowledge base updated',kb_upload:'📄 File uploaded to KB',
+  kb_rebuild:'🧠 Vector index rebuilt',kb_delete:'🗑 KB file deleted',
+  query:'✅ Query resolved',unresolved_answer:'💡 Answer added to KB',
+  agent_start:'⚡ Agent data gathering started',agent_save:'✅ Agent saved KB updates',
+  agent_paused:'⏸ Agent gathering paused',agent_noop:'ℹ️ Agent found no new data',
+  gather_link:'🔗 Gather link added/updated/deleted',
+  backup:'⬇ Full backup downloaded',
+  unblock_ip:'🛡 IP unblocked',trust_ip:'🛡 IP trusted',revoke_session:'🚫 Session revoked',
+  ask_ai:'🤖 Ask AI used',notification_ack:'🔔 Notification acknowledged',
+};
+async function loadAudit(){
+  const d=await api('/audit?limit=200');
+  $('#auditBody').innerHTML=d.logs.map(l=>`<tr><td>#${l.log_no}</td><td>${(l.ts||'').slice(0,19).replace('T',' ')}</td><td>${esc(l.actor)}</td><td><span class="pill info">${ACTION_LABELS[l.action]||esc(l.action)}</span></td><td>${esc(l.summary)}</td>
+    <td>${l.continue_active?`<button class="btn sm" onclick="continueJob(${l.log_no})">Continue Again</button>`:''}</td></tr>`).join('');
+}
+window.continueJob=async n=>{await api(`/audit/${n}/continue`,{method:'POST'});toast('Approval re-triggered');loadAudit();loadJobs()};
+
+/* ---------- ask AI ---------- */
+let askFile=null,askFileName='';
+let askHistory=[],askStreaming=false;
+$('#askFile').onchange=e=>{askFile=e.target.files[0];askFileName=askFile?askFile.name:'';$('#askFileName').textContent=askFileName?'Attached: '+askFileName:''};
+$('#askBtn').onclick=async()=>{
+  const msg=$('#askInput').value.trim();if(!msg&&!askFile)return;
+  askHistory.push({role:'user',content:msg||'[attached file]'});
+  renderAskChat();
+  let fileContent=null;
+  if(askFile){fileContent=await askFile.text()}
+  askStreaming=true;
+  renderAskChat(true);
+  try{
+    const d=await api('/ask',{method:'POST',body:JSON.stringify({message:msg,file_content:fileContent,file_name:askFileName||null})});
+    let botMsg={role:'assistant',content:d.answer||'',thinking:false};
+    if(d.job_id){
+      currentJobId=d.job_id;
+      // chain-of-thought animation via agent events
+      openAgentModal();startAgentPolling();
+      botMsg.thinking=true;botMsg.jobId=d.job_id;
+    }
+    askHistory.push(botMsg);
+    askStreaming=false;
+    renderAskChat();
+    if(d.job_id){toast('Agent job started — watch live progress');loadJobs()}
+  }catch(e){
+    askStreaming=false;
+    askHistory.push({role:'assistant',content:'Error: '+e.message});
+    renderAskChat();
+  }
+  $('#askInput').value='';askFile=null;askFileName='';$('#askFileName').textContent='';$('#askFile').value='';
+};
+$('#askInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('#askBtn').click()});
+function renderAskChat(thinking=false){
+  const area=$('#askChatArea');
+  area.innerHTML=askHistory.map(m=>{
+    if(m.role==='user')return`<div style="background:#eef2e6;border-radius:10px;padding:8px 12px;margin-bottom:8px;align-self:flex-end;max-width:80%;color:#0b5c33;font-weight:500">${esc(m.content)}</div>`;
+    if(m.thinking)return`<div style="color:var(--muted);font-style:italic;font-size:13px;margin-bottom:8px">🤔 Thinking… (check the popup for live steps)</div>`;
+    return`<div style="color:#1c2b22;white-space:pre-wrap;word-wrap:break-word;line-height:1.5;margin-bottom:8px">${esc(m.content)}</div>`;
+  }).join('');
+  if(thinking)area.innerHTML+='<div style="color:var(--muted);font-style:italic;font-size:13px;margin-bottom:8px">🤔 Thinking…</div>';
+  area.scrollTop=area.scrollHeight;
+}
+
+/* ---------- backup (authenticated fetch -> blob) ---------- */
+$('#backupBtn').onclick=async()=>{
+  try{
+    const r=await fetch('/api/admin/backup',{headers:{Authorization:'Bearer '+TOKEN}});
+    if(!r.ok)throw new Error('backup failed: '+r.status);
+    const blob=await r.blob();
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='alkhidmat-backup.zip';
+    a.click();URL.revokeObjectURL(a.href);
+    toast('Backup downloaded');
+  }catch(e){toast(e.message)}
+};
+
+/* ---------- security ---------- */
+async function loadSecurity(){
+  try{
+    const l=await api('/security/lockouts');
+    $('#lockTable').innerHTML=l.locked_ips.length?l.locked_ips.map(x=>`<tr><td>${x.ip}</td><td>${x.fails}</td><td>${(x.last||'').slice(0,19).replace('T',' ')}</td><td><button class="btn sm" onclick="unblock('${x.ip}')">Unblock IP</button></td></tr>`).join(''):'<tr><td colspan="4" style="color:var(--muted)">No locked IPs.</td></tr>';
+    const t=await api('/security/trusted-ips');
+    $('#trustedTable').innerHTML=t.trusted.length?t.trusted.map(x=>`<tr><td>${x.ip}</td><td>${(x.added||'').slice(0,10)}</td><td>${esc(x.note||'')}</td></tr>`).join(''):'<tr><td colspan="3" style="color:var(--muted)">None.</td></tr>';
+  }catch(e){}
+}
+$('#pwCancel').onclick=()=>{$('#newPw').value='';$('#confirmPw').value=''};
+$('#pwSave').onclick=async()=>{
+  const p=$('#newPw').value.trim(),c=$('#confirmPw').value.trim();
+  if(p.length<8){toast('Password must be at least 8 characters');return}
+  if(p!==c){toast('Passwords do not match');return}
+  try{await api('/security/change-password',{method:'POST',body:JSON.stringify({new_password:p})});
+    toast('Password changed — login again with the new password');$('#newPw').value='';$('#confirmPw').value='';loadAudit();}
+  catch(e){toast(e.message)}
+};
+window.unblock=async ip=>{await api('/security/unblock',{method:'POST',body:JSON.stringify({ip})});loadSecurity();toast('IP unblocked')};
+
+/* ---------- notifications ---------- */
+async function pollNotifications(){
+  try{
+    const d=await api('/notifications');
+    const bar=$('#notifBar');
+    if(d.notifications&&d.notifications.length){
+      bar.classList.add('show');
+      $('#notifContent').innerHTML=d.notifications.map(n=>{
+        if(n.kind==='unrecognized_ip')return`<span>⚠ Login from unrecognized IP <b>${n.ip}</b> at ${n.created_at.slice(0,19).replace('T',' ')} — ${esc(n.detail||'')}</span>
+          <button class="btn sm" onclick="trustIp('${n.ip}',${n.id})">Yes, it's me</button>
+          <button class="btn sm red" onclick="kick('${n.jti}',${n.id})">Kick him out</button>`;
+        return`<span>🔔 ${esc(n.detail||n.kind)}</span>`;
+      }).join(' ');
+    }else bar.classList.remove('show');
+  }catch(e){}
+}
+window.trustIp=async(ip,nid)=>{await api('/security/trust-ip',{method:'POST',body:JSON.stringify({ip})});await api(`/notifications/${nid}/ack`,{method:'POST'});pollNotifications();toast('IP trusted')};
+window.kick=async(jti,nid)=>{await api('/security/revoke-session?jti='+encodeURIComponent(jti),{method:'POST'});await api(`/notifications/${nid}/ack`,{method:'POST'});pollNotifications();toast('Session revoked')};
+
+/* ---------- boot ---------- */
+async function loadAll(){loadDashboard();loadUnresolved();loadInjections();loadKB();loadAudit();loadSecurity();pollNotifications()}
+if(TOKEN){$('#login').style.display='none';$('#app').style.display='block';loadAll();setInterval(pollNotifications,30000)}
+</script>
+</body>
+</html>
