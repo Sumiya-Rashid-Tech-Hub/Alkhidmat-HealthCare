@@ -1,21 +1,26 @@
 """LLM client for OpenAI-compatible chat endpoints."""
+import logging
+
 import httpx
 
 from ..core.config import get_settings
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
+
+LLM_NOT_CONFIGURED = (
+    "AI responses are not available yet because the language model is not configured. "
+    "Please contact the site administrator."
+)
+LLM_UNAVAILABLE = "AI responses are not available right now. Please try again later."
 
 
 def chat(messages: list[dict], model: str | None = None,
          temperature: float = 0.2, max_tokens: int = 600) -> str:
     model = model or settings.fast_model
     if not settings.llm_api_key:
-        # graceful offline fallback: answer from retrieved context only
-        ctx = "\n\n".join(m["content"] for m in messages
-                         if m["role"] == "system" and "CONTEXT:" in m["content"])
-        ctx = ctx.split("CONTEXT:", 1)[-1].strip() if ctx else ""
-        return ("Based on Alkhidmat's official information:\n\n" + ctx[:1500]
-                if ctx else "I don't have information on that topic yet.")
+        logger.error("LLM_API_KEY is not configured; AI responses are disabled.")
+        return LLM_NOT_CONFIGURED
     try:
         resp = httpx.post(
             f"{settings.llm_base_url.rstrip('/')}/chat/completions",
@@ -30,10 +35,6 @@ def chat(messages: list[dict], model: str | None = None,
         )
         resp.raise_for_status()
         return resp.json()["choices"][0]["message"]["content"].strip()
-    except Exception:
-        # never 500 the public chat because the LLM endpoint failed — degrade to context
-        ctx = "\n\n".join(m["content"] for m in messages
-                         if m["role"] == "system" and "CONTEXT:" in m["content"])
-        ctx = ctx.split("CONTEXT:", 1)[-1].strip() if ctx else ""
-        return ("Based on Alkhidmat's official information:\n\n" + ctx[:1500]
-                if ctx else "I don't have information on that topic yet.")
+    except (httpx.HTTPError, AttributeError, KeyError, IndexError, TypeError, ValueError):
+        logger.exception("LLM request failed; returning an unavailable response.")
+        return LLM_UNAVAILABLE

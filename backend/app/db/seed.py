@@ -1,13 +1,14 @@
-"""Seed script: creates DB tables, seed KB files, centers.json, faqs.csv, admin user."""
+"""Seed script: creates DB tables, seed KB files, centers.json and faqs.csv."""
 import csv
 import json
-import os
+import logging
 from pathlib import Path
 
-from passlib.hash import bcrypt
 from ..core.config import get_settings
 from .database import init_db, SessionLocal
 from . import models
+
+logger = logging.getLogger(__name__)
 
 SEED_URLS = [
     "https://ahf.com.pk/",
@@ -90,12 +91,10 @@ def seed():
         for ip in settings.trusted_ip_set:
             if not db.query(models.TrustedIP).filter_by(ip_address=ip).first():
                 db.add(models.TrustedIP(ip_address=ip, note="env default"))
-        # default admin password hash if none provided
-        if not settings.admin_password_hash and not db.query(models.AdminNotification).first():
-            h = bcrypt.hash("admin123")
-            print("[seed] WARNING: ADMIN_PASSWORD_HASH not set. Default admin password is 'admin123'. "
-                  "Set ADMIN_PASSWORD_HASH in .env and restart.")
-            db.add(models.AdminNotification(kind="info", detail="Default admin password in use; change ADMIN_PASSWORD_HASH."))
+        if not settings.admin_password_hash:
+            logger.error(
+                "ADMIN_PASSWORD_HASH is not set; admin login is disabled until it is configured."
+            )
         db.commit()
     finally:
         db.close()

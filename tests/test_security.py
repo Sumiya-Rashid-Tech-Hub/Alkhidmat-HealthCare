@@ -4,6 +4,16 @@ from backend.app.db import models
 from backend.app.core.config import get_settings
 
 
+def test_login_reports_missing_admin_password_configuration(client, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "admin_password_hash", "")
+
+    r = client.post("/api/admin/login", json={"password": "anything"})
+
+    assert r.status_code == 503
+    assert "ADMIN_PASSWORD_HASH" in r.json()["detail"]
+
+
 def test_lockout_after_5_attempts_and_redirect(client):
     settings = get_settings()
     db = SessionLocal()

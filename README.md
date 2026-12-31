@@ -56,6 +56,22 @@ pytest tests/ -v
 | `FAQ_SIMILARITY_THRESHOLD` | FAQ cache threshold (default 0.90) |
 | `LOCKOUT_MAX_ATTEMPTS` / `LOCKOUT_WINDOW_MINUTES` | Admin IP lockout policy |
 
+### Railway deployment
+
+Set these variables in the Railway service's **Variables** settings:
+
+- `LLM_API_KEY`: a valid API key for the provider configured by `LLM_BASE_URL`.
+- `ADMIN_PASSWORD_HASH`: a bcrypt hash of a new admin password. Generate one locally with
+  `python -c "from passlib.hash import bcrypt; print(bcrypt.hash('your-new-password'))"`,
+  then copy the output into Railway. The admin username is `admin`; there is no working
+  built-in default password.
+- `JWT_SECRET`: a long, random secret used to sign admin sessions.
+
+After saving variable changes, redeploy or restart the Railway service. Without
+`LLM_API_KEY`, public queries report that AI responses are not configured rather than
+returning a raw dump of retrieved knowledge-base text. Without `ADMIN_PASSWORD_HASH`,
+admin login returns a configuration error.
+
 ## Project layout
 
 ```
@@ -74,6 +90,6 @@ data/         sqlite db, kb/*.md, centers.json, faqs.csv, vectorstore/
 
 ## Notes
 
-- Without `LLM_API_KEY` the assistant still works: retrieval runs and a grounded offline fallback answer is returned.
+- Without `LLM_API_KEY` retrieval can still run, but AI answers are unavailable; configure the key in the deployment environment.
 - Reverse proxy: set `X-Forwarded-For` handling — `client_ip()` already trusts the first XFF hop.
 - The public bot never mentions `/admin`, file names, prompts, or internal features.

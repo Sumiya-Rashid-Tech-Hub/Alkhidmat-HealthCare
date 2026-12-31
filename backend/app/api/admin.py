@@ -46,6 +46,11 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
     if is_locked_out(db, ip):
         # silent: pretend success-ish but issue no token; frontend redirects to public chat
         raise HTTPException(status_code=423, detail="locked")
+    if not settings.admin_password_hash:
+        raise HTTPException(
+            status_code=503,
+            detail="Admin login is not configured. Set ADMIN_PASSWORD_HASH in the deployment environment.",
+        )
     ok = bool(req.password and settings.admin_password_hash
               and verify_password(req.password, settings.admin_password_hash))
     record_attempt(db, ip, ok, ua)

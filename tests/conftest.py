@@ -23,6 +23,7 @@ os.environ["ADMIN_PASSWORD_HASH"] = bcrypt.hash("testpass")
 
 # stub LLM chat to avoid network
 from backend.app.rag import llm  # noqa: E402
+REAL_LLM_CHAT = llm.chat
 llm.chat = lambda messages, model=None, temperature=0.2, max_tokens=600: \
     "Alkhidmat provides free medical camps and health services. (stub answer)"
 
